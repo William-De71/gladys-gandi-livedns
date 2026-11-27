@@ -1,0 +1,13 @@
+Gladys Gandi LiveDNS integration
+Copyright 2026 William Deren
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The records are read and written through the LiveDNS API of Gandi
+(https://api.gandi.net/docs/livedns/), with the personal access token each
+user enters. The public address of the home is read on the public echo
+services ipify (https://www.ipify.org), icanhazip (https://icanhazip.com) and
+ident.me (https://ident.me), which only see the address a request comes from.
+
+Gandi is a trademark of Gandi SAS. This community integration is not
+affiliated with, endorsed or sponsored by Gandi.

@@ -1,0 +1,902 @@
+{
+  "manifest_version": 1,
+  "type": "device",
+  "name": "Gandi LiveDNS",
+  "description": {
+    "en": "Dynamic DNS with Gandi LiveDNS: your domain names follow your home’s public IP.",
+    "fr": "DNS dynamique avec Gandi LiveDNS : vos noms de domaine suivent l’IP publique de la maison.",
+    "de": "Dynamisches DNS mit Gandi LiveDNS: deine Domainnamen folgen der öffentlichen IP.",
+    "es": "DNS dinámico con Gandi LiveDNS: tus nombres de dominio siguen la IP pública de casa."
+  },
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/william-de71/gladys-gandi-livedns:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "categories": ["network", "servers"],
+  "keywords": [
+    "gandi",
+    "livedns",
+    "ddns",
+    "dyndns",
+    "dynamic dns",
+    "dns dynamique",
+    "domain",
+    "nom de domaine",
+    "public ip",
+    "ip publique"
+  ],
+  "cover_image": "https://raw.githubusercontent.com/William-De71/gladys-gandi-livedns/main/cover.jpg",
+  "transports": ["cloud"],
+  "config_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Gandi LiveDNS",
+        "fr": "Gandi LiveDNS",
+        "de": "Gandi LiveDNS",
+        "es": "Gandi LiveDNS"
+      },
+      "description": {
+        "en": "Keeps names of your Gandi domains (home.example.com) pointed at the public address of your home, even when your internet provider changes it. The domain must use the Gandi LiveDNS name servers. On the Gandi website, create a personal access token (Account → Authentication options → Personal Access Tokens) limited to the domain, with the permission to manage the technical configuration of domains, then enter it with the names to keep up to date and press \"Test the connection\". The token stays in Gladys and only goes to Gandi. Tokens expire: renew it before its end date. Not affiliated with Gandi.",
+        "fr": "Garde des noms de vos domaines Gandi (maison.exemple.fr) pointés vers l’adresse publique de votre maison, même quand votre fournisseur d’accès la change. Le domaine doit utiliser les serveurs de noms Gandi LiveDNS. Sur le site Gandi, créez un jeton d’accès personnel (Compte → Options d’authentification → Jetons d’accès personnels) limité au domaine, avec la permission de gérer la configuration technique des domaines, puis saisissez-le avec les noms à tenir à jour et appuyez sur « Tester la connexion ». Le jeton reste dans Gladys et ne part que vers Gandi. Les jetons expirent : renouvelez-le avant sa date de fin. Sans lien avec Gandi.",
+        "de": "Hält Namen deiner Gandi-Domains (zuhause.beispiel.de) auf die öffentliche Adresse deines Zuhauses gerichtet, auch wenn dein Internetanbieter sie ändert. Die Domain muss die Gandi-LiveDNS-Nameserver nutzen. Erstelle auf der Gandi-Website ein persönliches Zugriffstoken (Konto → Authentifizierungsoptionen → Persönliche Zugriffstoken), auf die Domain beschränkt und mit dem Recht, die technische Konfiguration von Domains zu verwalten, gib es mit den aktuell zu haltenden Namen ein und drücke „Verbindung testen“. Das Token bleibt in Gladys und geht nur an Gandi. Tokens laufen ab: erneuere es vor seinem Ablaufdatum. Nicht mit Gandi verbunden.",
+        "es": "Mantiene nombres de tus dominios de Gandi (casa.ejemplo.es) apuntando a la dirección pública de tu casa, aunque tu proveedor de internet la cambie. El dominio debe usar los servidores de nombres de Gandi LiveDNS. En la web de Gandi, crea un token de acceso personal (Cuenta → Opciones de autenticación → Tokens de acceso personal) limitado al dominio, con el permiso de gestionar la configuración técnica de los dominios; luego introdúcelo con los nombres que mantener al día y pulsa «Probar la conexión». El token se queda en Gladys y solo va a Gandi. Los tokens caducan: renuévalo antes de su fecha de fin. Sin relación con Gandi."
+      },
+      "links": [
+        {
+          "url": "https://admin.gandi.net/organizations/account/pat",
+          "label": {
+            "en": "Your personal access tokens",
+            "fr": "Vos jetons d’accès personnels",
+            "de": "Deine persönlichen Zugriffstoken",
+            "es": "Tus tokens de acceso personal"
+          }
+        },
+        {
+          "url": "https://docs.gandi.net/en/managing_an_organization/organizations/personal_access_token.html",
+          "label": {
+            "en": "About personal access tokens",
+            "fr": "À propos des jetons d’accès personnels",
+            "de": "Über persönliche Zugriffstoken",
+            "es": "Acerca de los tokens de acceso personal"
+          }
+        }
+      ]
+    },
+    {
+      "key": "token",
+      "type": "secret",
+      "label": {
+        "en": "Personal access token",
+        "fr": "Jeton d’accès personnel",
+        "de": "Persönliches Zugriffstoken",
+        "es": "Token de acceso personal"
+      },
+      "description": {
+        "en": "Shown once when it is created on the Gandi website. It needs the permission to manage the technical configuration of domains (DNS), on the domains of the names below.",
+        "fr": "Affiché une seule fois à sa création sur le site Gandi. Il lui faut la permission de gérer la configuration technique des domaines (DNS), sur les domaines des noms ci-dessous.",
+        "de": "Wird nur einmal bei der Erstellung auf der Gandi-Website angezeigt. Es braucht das Recht, die technische Konfiguration von Domains (DNS) zu verwalten, für die Domains der Namen unten.",
+        "es": "Se muestra una sola vez al crearlo en la web de Gandi. Necesita el permiso de gestionar la configuración técnica de los dominios (DNS), en los dominios de los nombres de abajo."
+      },
+      "required": true
+    },
+    {
+      "key": "hostnames",
+      "type": "string",
+      "label": {
+        "en": "Names",
+        "fr": "Noms",
+        "de": "Namen",
+        "es": "Nombres"
+      },
+      "description": {
+        "en": "Separated by commas, ten at most: full names (home.example.com), the domain itself for its apex (example.com), or a wildcard (*.example.com). Each record is created when missing, and its former addresses are replaced.",
+        "fr": "Séparés par des virgules, dix au plus : noms complets (maison.exemple.fr), le domaine lui-même pour sa racine (exemple.fr), ou un joker (*.exemple.fr). Chaque enregistrement est créé s’il manque, et ses anciennes adresses sont remplacées.",
+        "de": "Durch Kommas getrennt, höchstens zehn: vollständige Namen (zuhause.beispiel.de), die Domain selbst für ihren Stamm (beispiel.de) oder ein Platzhalter (*.beispiel.de). Jeder Eintrag wird bei Bedarf angelegt, seine bisherigen Adressen werden ersetzt.",
+        "es": "Separados por comas, diez como máximo: nombres completos (casa.ejemplo.es), el propio dominio para su raíz (ejemplo.es) o un comodín (*.ejemplo.es). Cada registro se crea si falta, y sus direcciones anteriores se sustituyen."
+      },
+      "placeholder": {
+        "en": "home.example.com, nas.example.com",
+        "fr": "maison.exemple.fr, nas.exemple.fr",
+        "de": "zuhause.beispiel.de, nas.beispiel.de",
+        "es": "casa.ejemplo.es, nas.ejemplo.es"
+      },
+      "required": true
+    },
+    {
+      "key": "records",
+      "type": "select",
+      "label": {
+        "en": "Records to update",
+        "fr": "Enregistrements à mettre à jour",
+        "de": "Zu aktualisierende Einträge",
+        "es": "Registros que actualizar"
+      },
+      "description": {
+        "en": "IPv6 needs an IPv6 connection reaching the container (Docker networks are often IPv4 only).",
+        "fr": "L’IPv6 demande une connexion IPv6 jusqu’au conteneur (les réseaux Docker sont souvent en IPv4 seulement).",
+        "de": "IPv6 braucht eine IPv6-Verbindung bis zum Container (Docker-Netzwerke sind oft nur IPv4).",
+        "es": "El IPv6 necesita una conexión IPv6 hasta el contenedor (las redes Docker suelen ser solo IPv4)."
+      },
+      "options": [
+        {
+          "value": "ipv4",
+          "label": {
+            "en": "IPv4 (A)",
+            "fr": "IPv4 (A)",
+            "de": "IPv4 (A)",
+            "es": "IPv4 (A)"
+          }
+        },
+        {
+          "value": "ipv6",
+          "label": {
+            "en": "IPv6 (AAAA)",
+            "fr": "IPv6 (AAAA)",
+            "de": "IPv6 (AAAA)",
+            "es": "IPv6 (AAAA)"
+          }
+        },
+        {
+          "value": "both",
+          "label": {
+            "en": "IPv4 and IPv6 (A and AAAA)",
+            "fr": "IPv4 et IPv6 (A et AAAA)",
+            "de": "IPv4 und IPv6 (A und AAAA)",
+            "es": "IPv4 e IPv6 (A y AAAA)"
+          }
+        }
+      ],
+      "default": "ipv4",
+      "required": false
+    },
+    {
+      "key": "options_section",
+      "type": "section",
+      "label": {
+        "en": "Options",
+        "fr": "Options",
+        "de": "Optionen",
+        "es": "Opciones"
+      }
+    },
+    {
+      "key": "ttl",
+      "type": "select",
+      "label": {
+        "en": "TTL of the records",
+        "fr": "TTL des enregistrements",
+        "de": "TTL der Einträge",
+        "es": "TTL de los registros"
+      },
+      "description": {
+        "en": "How long resolvers keep an address. Short: a new address is seen sooner.",
+        "fr": "Durée pendant laquelle les résolveurs gardent une adresse. Court : une nouvelle adresse est vue plus tôt.",
+        "de": "Wie lange Resolver eine Adresse behalten. Kurz: Eine neue Adresse wird früher gesehen.",
+        "es": "Tiempo que los resolvedores guardan una dirección. Corto: una dirección nueva se ve antes."
+      },
+      "options": [
+        {
+          "value": "300",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "600",
+          "label": {
+            "en": "10 minutes",
+            "fr": "10 minutes",
+            "de": "10 Minuten",
+            "es": "10 minutos"
+          }
+        },
+        {
+          "value": "1800",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
+        },
+        {
+          "value": "3600",
+          "label": {
+            "en": "1 hour",
+            "fr": "1 heure",
+            "de": "1 Stunde",
+            "es": "1 hora"
+          }
+        },
+        {
+          "value": "10800",
+          "label": {
+            "en": "3 hours",
+            "fr": "3 heures",
+            "de": "3 Stunden",
+            "es": "3 horas"
+          }
+        }
+      ],
+      "default": "300",
+      "required": false
+    },
+    {
+      "key": "interval",
+      "type": "select",
+      "label": {
+        "en": "Check",
+        "fr": "Vérification",
+        "de": "Prüfung",
+        "es": "Comprobación"
+      },
+      "description": {
+        "en": "How often the public address and the records at Gandi are read. A record is only written when it must change.",
+        "fr": "Fréquence de lecture de l’adresse publique et des enregistrements chez Gandi. Un enregistrement n’est écrit que s’il doit changer.",
+        "de": "Wie oft die öffentliche Adresse und die Einträge bei Gandi gelesen werden. Ein Eintrag wird nur geschrieben, wenn er sich ändern muss.",
+        "es": "Frecuencia de lectura de la dirección pública y de los registros en Gandi. Un registro solo se escribe cuando debe cambiar."
+      },
+      "options": [
+        {
+          "value": "60",
+          "label": {
+            "en": "Every minute",
+            "fr": "Toutes les minutes",
+            "de": "Jede Minute",
+            "es": "Cada minuto"
+          }
+        },
+        {
+          "value": "300",
+          "label": {
+            "en": "Every 5 minutes",
+            "fr": "Toutes les 5 minutes",
+            "de": "Alle 5 Minuten",
+            "es": "Cada 5 minutos"
+          }
+        },
+        {
+          "value": "900",
+          "label": {
+            "en": "Every 15 minutes",
+            "fr": "Toutes les 15 minutes",
+            "de": "Alle 15 Minuten",
+            "es": "Cada 15 minutos"
+          }
+        },
+        {
+          "value": "1800",
+          "label": {
+            "en": "Every 30 minutes",
+            "fr": "Toutes les 30 minutes",
+            "de": "Alle 30 Minuten",
+            "es": "Cada 30 minutos"
+          }
+        }
+      ],
+      "default": "300",
+      "required": false
+    },
+    {
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
+      },
+      "description": {
+        "en": "Language of the device names, of the status and of the scene summaries. Automatic follows the language of your dashboard.",
+        "fr": "Langue des noms d’appareils, de l’état et des résumés de scène. Automatique suit la langue de votre tableau de bord.",
+        "de": "Sprache der Gerätenamen, des Status und der Szenen-Zusammenfassungen. Automatisch folgt der Sprache deines Dashboards.",
+        "es": "Idioma de los nombres de dispositivos, del estado y de los resúmenes de escena. Automático sigue el idioma de tu panel."
+      },
+      "options": [
+        {
+          "value": "auto",
+          "label": {
+            "en": "Automatic",
+            "fr": "Automatique",
+            "de": "Automatisch",
+            "es": "Automático"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ],
+      "default": "auto",
+      "required": false
+    }
+  ],
+  "actions": [
+    {
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "description": {
+        "en": "Reads the public address and every record at Gandi now, even a stopped one, and writes those that must change.",
+        "fr": "Lit maintenant l’adresse publique et chaque enregistrement chez Gandi, même arrêté, et écrit ceux qui doivent changer.",
+        "de": "Liest jetzt die öffentliche Adresse und jeden Eintrag bei Gandi, auch einen gestoppten, und schreibt die, die sich ändern müssen.",
+        "es": "Lee ahora la dirección pública y cada registro en Gandi, incluso uno detenido, y escribe los que deben cambiar."
+      },
+      "timeout_seconds": 60
+    },
+    {
+      "key": "diagnostic",
+      "label": {
+        "en": "Diagnostic",
+        "fr": "Diagnostic",
+        "de": "Diagnose",
+        "es": "Diagnóstico"
+      },
+      "description": {
+        "en": "Writes what the integration knows in its logs (token hidden), to attach to an issue.",
+        "fr": "Écrit ce que sait l’intégration dans ses journaux (jeton masqué), à joindre à un ticket.",
+        "de": "Schreibt, was die Integration weiß, in ihre Protokolle (Token verborgen), um es einem Issue beizufügen.",
+        "es": "Escribe lo que sabe la integración en sus registros (token oculto), para adjuntarlo a una incidencia."
+      },
+      "timeout_seconds": 15
+    }
+  ],
+  "scene_triggers": [
+    {
+      "key": "public_ip_changed",
+      "label": {
+        "en": "Gandi: public address changed",
+        "fr": "Gandi : adresse publique changée",
+        "de": "Gandi: öffentliche Adresse geändert",
+        "es": "Gandi: dirección pública cambiada"
+      },
+      "description": {
+        "en": "The public address of the home changed (seen at the next check).",
+        "fr": "L’adresse publique de la maison a changé (vu à la vérification suivante).",
+        "de": "Die öffentliche Adresse des Zuhauses hat sich geändert (bei der nächsten Prüfung erkannt).",
+        "es": "La dirección pública de la casa cambió (visto en la siguiente comprobación)."
+      },
+      "fields": [
+        {
+          "key": "family",
+          "type": "select",
+          "label": {
+            "en": "Address type",
+            "fr": "Type d’adresse",
+            "de": "Adresstyp",
+            "es": "Tipo de dirección"
+          },
+          "description": {
+            "en": "Leave empty for IPv4 and IPv6.",
+            "fr": "Laissez vide pour IPv4 et IPv6.",
+            "de": "Leer lassen für IPv4 und IPv6.",
+            "es": "Déjalo vacío para IPv4 e IPv6."
+          },
+          "options": [
+            {
+              "value": "ipv4",
+              "label": {
+                "en": "IPv4",
+                "fr": "IPv4",
+                "de": "IPv4",
+                "es": "IPv4"
+              }
+            },
+            {
+              "value": "ipv6",
+              "label": {
+                "en": "IPv6",
+                "fr": "IPv6",
+                "de": "IPv6",
+                "es": "IPv6"
+              }
+            }
+          ],
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "family",
+          "type": "string",
+          "label": {
+            "en": "Address type (ipv4, ipv6)",
+            "fr": "Type d’adresse (ipv4, ipv6)",
+            "de": "Adresstyp (ipv4, ipv6)",
+            "es": "Tipo de dirección (ipv4, ipv6)"
+          }
+        },
+        {
+          "key": "previous_ip",
+          "type": "string",
+          "label": {
+            "en": "Former address",
+            "fr": "Ancienne adresse",
+            "de": "Vorherige Adresse",
+            "es": "Dirección anterior"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "New address",
+            "fr": "Nouvelle adresse",
+            "de": "Neue Adresse",
+            "es": "Nueva dirección"
+          }
+        }
+      ]
+    },
+    {
+      "key": "record_updated",
+      "label": {
+        "en": "Gandi: record updated",
+        "fr": "Gandi : enregistrement mis à jour",
+        "de": "Gandi: Eintrag aktualisiert",
+        "es": "Gandi: registro actualizado"
+      },
+      "description": {
+        "en": "A record was written at Gandi with a new address (also when it had been changed elsewhere).",
+        "fr": "Un enregistrement a été écrit chez Gandi avec une nouvelle adresse (aussi quand il avait été modifié ailleurs).",
+        "de": "Ein Eintrag wurde bei Gandi mit einer neuen Adresse geschrieben (auch wenn er anderswo geändert worden war).",
+        "es": "Se escribió un registro en Gandi con una dirección nueva (también cuando se había cambiado en otro sitio)."
+      },
+      "fields": [
+        {
+          "key": "host",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Gandi name",
+            "fr": "Nom Gandi",
+            "de": "Gandi-Name",
+            "es": "Nombre de Gandi"
+          },
+          "description": {
+            "en": "A Gandi device of the integration. Leave empty for any name.",
+            "fr": "Un appareil Gandi de l’intégration. Laisser vide pour n’importe quel nom.",
+            "de": "Ein Gandi-Gerät der Integration. Leer lassen für jeden Namen.",
+            "es": "Un dispositivo Gandi de la integración. Déjalo vacío para cualquier nombre."
+          },
+          "required": false
+        },
+        {
+          "key": "family",
+          "type": "select",
+          "label": {
+            "en": "Address type",
+            "fr": "Type d’adresse",
+            "de": "Adresstyp",
+            "es": "Tipo de dirección"
+          },
+          "description": {
+            "en": "Leave empty for IPv4 and IPv6.",
+            "fr": "Laissez vide pour IPv4 et IPv6.",
+            "de": "Leer lassen für IPv4 und IPv6.",
+            "es": "Déjalo vacío para IPv4 e IPv6."
+          },
+          "options": [
+            {
+              "value": "ipv4",
+              "label": {
+                "en": "IPv4",
+                "fr": "IPv4",
+                "de": "IPv4",
+                "es": "IPv4"
+              }
+            },
+            {
+              "value": "ipv6",
+              "label": {
+                "en": "IPv6",
+                "fr": "IPv6",
+                "de": "IPv6",
+                "es": "IPv6"
+              }
+            }
+          ],
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "hostname",
+          "type": "string",
+          "label": {
+            "en": "Gandi name",
+            "fr": "Nom Gandi",
+            "de": "Gandi-Name",
+            "es": "Nombre de Gandi"
+          }
+        },
+        {
+          "key": "family",
+          "type": "string",
+          "label": {
+            "en": "Address type (ipv4, ipv6)",
+            "fr": "Type d’adresse (ipv4, ipv6)",
+            "de": "Adresstyp (ipv4, ipv6)",
+            "es": "Tipo de dirección (ipv4, ipv6)"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "New address",
+            "fr": "Nouvelle adresse",
+            "de": "Neue Adresse",
+            "es": "Nueva dirección"
+          }
+        },
+        {
+          "key": "previous_ip",
+          "type": "string",
+          "label": {
+            "en": "Former address",
+            "fr": "Ancienne adresse",
+            "de": "Vorherige Adresse",
+            "es": "Dirección anterior"
+          }
+        }
+      ]
+    },
+    {
+      "key": "update_failed",
+      "label": {
+        "en": "Gandi: update failed",
+        "fr": "Gandi : mise à jour en échec",
+        "de": "Gandi: Aktualisierung fehlgeschlagen",
+        "es": "Gandi: actualización fallida"
+      },
+      "description": {
+        "en": "A record could not be updated: once per error, not at every check.",
+        "fr": "Un enregistrement n’a pas pu être mis à jour : une fois par erreur, pas à chaque vérification.",
+        "de": "Ein Eintrag konnte nicht aktualisiert werden: einmal pro Fehler, nicht bei jeder Prüfung.",
+        "es": "Un registro no se pudo actualizar: una vez por error, no en cada comprobación."
+      },
+      "fields": [
+        {
+          "key": "host",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Gandi name",
+            "fr": "Nom Gandi",
+            "de": "Gandi-Name",
+            "es": "Nombre de Gandi"
+          },
+          "description": {
+            "en": "A Gandi device of the integration. Leave empty for any name.",
+            "fr": "Un appareil Gandi de l’intégration. Laisser vide pour n’importe quel nom.",
+            "de": "Ein Gandi-Gerät der Integration. Leer lassen für jeden Namen.",
+            "es": "Un dispositivo Gandi de la integración. Déjalo vacío para cualquier nombre."
+          },
+          "required": false
+        },
+        {
+          "key": "error",
+          "type": "select",
+          "label": {
+            "en": "Error",
+            "fr": "Erreur",
+            "de": "Fehler",
+            "es": "Error"
+          },
+          "description": {
+            "en": "Leave empty for any error.",
+            "fr": "Laissez vide pour toutes les erreurs.",
+            "de": "Leer lassen für jeden Fehler.",
+            "es": "Déjalo vacío para cualquier error."
+          },
+          "options": [
+            {
+              "value": "auth",
+              "label": {
+                "en": "Token refused",
+                "fr": "Jeton refusé",
+                "de": "Token abgelehnt",
+                "es": "Token rechazado"
+              }
+            },
+            {
+              "value": "denied",
+              "label": {
+                "en": "No right on the domain",
+                "fr": "Aucun droit sur le domaine",
+                "de": "Keine Rechte für die Domain",
+                "es": "Sin permisos en el dominio"
+              }
+            },
+            {
+              "value": "nozone",
+              "label": {
+                "en": "Domain not on LiveDNS",
+                "fr": "Domaine absent de LiveDNS",
+                "de": "Domain nicht bei LiveDNS",
+                "es": "Dominio ausente de LiveDNS"
+              }
+            },
+            {
+              "value": "refused",
+              "label": {
+                "en": "Change refused",
+                "fr": "Modification refusée",
+                "de": "Änderung abgelehnt",
+                "es": "Cambio rechazado"
+              }
+            },
+            {
+              "value": "server",
+              "label": {
+                "en": "Gandi error",
+                "fr": "Erreur Gandi",
+                "de": "Gandi-Fehler",
+                "es": "Error de Gandi"
+              }
+            },
+            {
+              "value": "network",
+              "label": {
+                "en": "Gandi unreachable",
+                "fr": "Gandi injoignable",
+                "de": "Gandi nicht erreichbar",
+                "es": "Gandi inaccesible"
+              }
+            },
+            {
+              "value": "no_ip",
+              "label": {
+                "en": "Public address unknown",
+                "fr": "Adresse publique inconnue",
+                "de": "Öffentliche Adresse unbekannt",
+                "es": "Dirección pública desconocida"
+              }
+            }
+          ],
+          "required": false
+        }
+      ],
+      "variables": [
+        {
+          "key": "hostname",
+          "type": "string",
+          "label": {
+            "en": "Gandi name",
+            "fr": "Nom Gandi",
+            "de": "Gandi-Name",
+            "es": "Nombre de Gandi"
+          }
+        },
+        {
+          "key": "family",
+          "type": "string",
+          "label": {
+            "en": "Address type (ipv4, ipv6)",
+            "fr": "Type d’adresse (ipv4, ipv6)",
+            "de": "Adresstyp (ipv4, ipv6)",
+            "es": "Tipo de dirección (ipv4, ipv6)"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "Public address",
+            "fr": "Adresse publique",
+            "de": "Öffentliche Adresse",
+            "es": "Dirección pública"
+          }
+        },
+        {
+          "key": "error",
+          "type": "string",
+          "label": {
+            "en": "Error code",
+            "fr": "Code d’erreur",
+            "de": "Fehlercode",
+            "es": "Código de error"
+          }
+        },
+        {
+          "key": "message",
+          "type": "string",
+          "label": {
+            "en": "Error message",
+            "fr": "Message d’erreur",
+            "de": "Fehlermeldung",
+            "es": "Mensaje de error"
+          }
+        }
+      ]
+    }
+  ],
+  "scene_actions": [
+    {
+      "key": "update_now",
+      "label": {
+        "en": "Gandi: update now",
+        "fr": "Gandi : mettre à jour maintenant",
+        "de": "Gandi: jetzt aktualisieren",
+        "es": "Gandi: actualizar ahora"
+      },
+      "description": {
+        "en": "Checks the public address and the records at Gandi, and writes those that must change, without waiting for the next check.",
+        "fr": "Vérifie l’adresse publique et les enregistrements chez Gandi, et écrit ceux qui doivent changer, sans attendre la prochaine vérification.",
+        "de": "Prüft die öffentliche Adresse und die Einträge bei Gandi und schreibt die, die sich ändern müssen, ohne auf die nächste Prüfung zu warten.",
+        "es": "Comprueba la dirección pública y los registros en Gandi, y escribe los que deben cambiar, sin esperar a la próxima comprobación."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "host",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Gandi name",
+            "fr": "Nom Gandi",
+            "de": "Gandi-Name",
+            "es": "Nombre de Gandi"
+          },
+          "description": {
+            "en": "A Gandi device of the integration. Leave empty for every name.",
+            "fr": "Un appareil Gandi de l’intégration. Laisser vide pour tous les noms.",
+            "de": "Ein Gandi-Gerät der Integration. Leer lassen für alle Namen.",
+            "es": "Un dispositivo Gandi de la integración. Déjalo vacío para todos los nombres."
+          },
+          "required": false
+        }
+      ],
+      "outputs": [
+        {
+          "key": "updated",
+          "type": "number",
+          "label": {
+            "en": "Records updated",
+            "fr": "Enregistrements mis à jour",
+            "de": "Aktualisierte Einträge",
+            "es": "Registros actualizados"
+          }
+        },
+        {
+          "key": "unchanged",
+          "type": "number",
+          "label": {
+            "en": "Records already right",
+            "fr": "Enregistrements déjà à jour",
+            "de": "Schon aktuelle Einträge",
+            "es": "Registros ya al día"
+          }
+        },
+        {
+          "key": "failed",
+          "type": "number",
+          "label": {
+            "en": "Records failed",
+            "fr": "Enregistrements en échec",
+            "de": "Fehlgeschlagene Einträge",
+            "es": "Registros con error"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_public_ip",
+      "label": {
+        "en": "Gandi: read the public address",
+        "fr": "Gandi : lire l’adresse publique",
+        "de": "Gandi: öffentliche Adresse lesen",
+        "es": "Gandi: leer la dirección pública"
+      },
+      "description": {
+        "en": "Reads the public IPv4 and IPv6 addresses of the home now, to send them in a message.",
+        "fr": "Lit tout de suite les adresses publiques IPv4 et IPv6 de la maison, pour les envoyer dans un message.",
+        "de": "Liest sofort die öffentlichen IPv4- und IPv6-Adressen des Zuhauses, um sie in einer Nachricht zu senden.",
+        "es": "Lee ahora las direcciones públicas IPv4 e IPv6 de la casa, para enviarlas en un mensaje."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "ipv4",
+          "type": "string",
+          "label": {
+            "en": "Public IPv4 (empty if none)",
+            "fr": "IPv4 publique (vide si aucune)",
+            "de": "Öffentliche IPv4 (leer, wenn keine)",
+            "es": "IPv4 pública (vacía si no hay)"
+          }
+        },
+        {
+          "key": "ipv6",
+          "type": "string",
+          "label": {
+            "en": "Public IPv6 (empty if none)",
+            "fr": "IPv6 publique (vide si aucune)",
+            "de": "Öffentliche IPv6 (leer, wenn keine)",
+            "es": "IPv6 pública (vacía si no hay)"
+          }
+        },
+        {
+          "key": "summary",
+          "type": "string",
+          "label": {
+            "en": "Summary",
+            "fr": "Résumé",
+            "de": "Zusammenfassung",
+            "es": "Resumen"
+          }
+        }
+      ]
+    }
+  ],
+  "widgets": [
+    {
+      "key": "status",
+      "label": {
+        "en": "Gandi LiveDNS",
+        "fr": "Gandi LiveDNS",
+        "de": "Gandi LiveDNS",
+        "es": "Gandi LiveDNS"
+      },
+      "description": {
+        "en": "The public address of the home and each Gandi name, with a button to update now.",
+        "fr": "L’adresse publique de la maison et chaque nom Gandi, avec un bouton pour mettre à jour.",
+        "de": "Die öffentliche Adresse des Zuhauses und jeder Gandi-Name, mit einer Schaltfläche zum Aktualisieren.",
+        "es": "La dirección pública de casa y cada nombre de Gandi, con un botón para actualizar ahora."
+      },
+      "icon": "globe",
+      "action_timeout_seconds": 60
+    }
+  ]
+}
